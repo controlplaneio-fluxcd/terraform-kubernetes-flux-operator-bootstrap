@@ -73,6 +73,10 @@ spec:
           value: {{ .Values.debugFaultInjectionMessage | quote }}
         - name: DEBUG_FLUX_OPERATOR_IMAGE_TAG
           value: {{ .Values.debugFluxOperatorImageTag | quote }}
+{{- with .Values.job.registryCredentialsSecret }}
+        - name: HELM_REGISTRY_CONFIG
+          value: /bootstrap-registry/config.json
+{{- end }}
 {{- if .Values.managedResources.hasSecrets }}
         - name: SECRETS_FILE
           value: /bootstrap-secrets/secrets.yaml
@@ -102,6 +106,11 @@ spec:
           mountPath: /bootstrap-secrets
           readOnly: true
 {{- end }}
+{{- with .Values.job.registryCredentialsSecret }}
+        - name: bootstrap-registry
+          mountPath: /bootstrap-registry
+          readOnly: true
+{{- end }}
       volumes:
       - name: bootstrap-manifest
         configMap:
@@ -110,4 +119,12 @@ spec:
       - name: bootstrap-secrets
         secret:
           secretName: {{ .Release.Name }}
+{{- end }}
+{{- with .Values.job.registryCredentialsSecret }}
+      - name: bootstrap-registry
+        secret:
+          secretName: {{ .name }}
+          items:
+            - key: {{ .key }}
+              path: config.json
 {{- end }}

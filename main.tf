@@ -23,10 +23,11 @@ locals {
         repository = var.job.image.repository
         pullPolicy = var.job.image.pull_policy
       }
-      affinity    = var.job.affinity
-      tolerations = var.job.tolerations
-      hostNetwork = var.job.host_network
-      env         = var.job.env
+      affinity                  = var.job.affinity
+      tolerations               = var.job.tolerations
+      hostNetwork               = var.job.host_network
+      env                       = var.job.env
+      registryCredentialsSecret = var.job.registry_credentials_secret
     }
     commonMetadata = {
       labels      = var.common_metadata.labels
@@ -42,6 +43,7 @@ locals {
           version         = chart.version != null ? chart.version : ""
           namespace       = chart.namespace
           createNamespace = chart.create_namespace
+          plainHttp       = chart.plain_http
           values          = chart.values_yaml
           fluxAdoptionCheck = chart.flux_adoption_check != null ? {
             resource  = chart.flux_adoption_check.api_group != "" ? "${chart.flux_adoption_check.resource}.${chart.flux_adoption_check.api_group}" : chart.flux_adoption_check.resource
