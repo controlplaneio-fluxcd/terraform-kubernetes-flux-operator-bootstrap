@@ -179,7 +179,7 @@ provider "kubernetes" {
 
 module "flux_operator_bootstrap" {
   source  = "controlplaneio-fluxcd/flux-operator-bootstrap/kubernetes"
-  version = "0.10.0"
+  version = "0.11.0"
 
   revision = var.bootstrap_revision
 
@@ -280,7 +280,7 @@ provider "helm" {
 module "flux_operator_bootstrap" {
   depends_on = [module.cluster]
   source     = "controlplaneio-fluxcd/flux-operator-bootstrap/kubernetes"
-  version    = "0.10.0"
+  version    = "0.11.0"
   revision   = 1
   # ...
 }
@@ -687,7 +687,7 @@ module "flux_operator_bootstrap" {
       charts = [{
         name       = "spiffe-runtime"
         repository = "cpar.dev/openbao/charts/spiffe-runtime"
-        version    = "0.0.3"
+        version    = "0.11.0"
         namespace  = "spiffe-system"
       }]
     }
