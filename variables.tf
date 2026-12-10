@@ -10,6 +10,7 @@ variable "gitops_resources" {
         namespace        = string
         version          = optional(string)
         create_namespace = optional(bool, true)
+        plain_http       = optional(bool, false)
         values_yaml      = optional(string, "")
         flux_adoption_check = optional(object({
           resource  = string
@@ -101,6 +102,10 @@ variable "job" {
     tolerations  = optional(list(any), [])
     host_network = optional(bool, false)
     env          = optional(map(string), {})
+    registry_credentials_secret = optional(object({
+      name = string
+      key  = optional(string, ".dockerconfigjson")
+    }))
   })
   default  = {}
   nullable = false
