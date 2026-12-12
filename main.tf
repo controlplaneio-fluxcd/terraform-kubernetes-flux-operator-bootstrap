@@ -28,6 +28,7 @@ locals {
       hostNetwork               = var.job.host_network
       env                       = var.job.env
       registryCredentialsSecret = var.job.registry_credentials_secret
+      registryCASecret          = var.job.registry_ca_secret
     }
     commonMetadata = {
       labels      = var.common_metadata.labels
