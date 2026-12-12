@@ -40,6 +40,10 @@ e2e-critical-components:
 e2e-registry-credentials:
 	stdbuf -oL -eL bash ./scripts/e2e-registry-credentials.sh 2>&1 | tee e2e-registry-credentials.log
 
+.PHONY: e2e-registry-ca
+e2e-registry-ca:
+	stdbuf -oL -eL bash ./scripts/e2e-registry-ca.sh 2>&1 | tee e2e-registry-ca.log
+
 # e2e-debug-shell is a Windows-focused smoke test that exercises the
 # debug_on_failure local-exec template against a fake kubectl. It does not
 # need Docker or kind and is intentionally invoked without stdbuf so it stays

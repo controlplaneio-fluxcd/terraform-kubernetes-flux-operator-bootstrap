@@ -106,6 +106,10 @@ variable "job" {
       name = string
       key  = optional(string, ".dockerconfigjson")
     }))
+    registry_ca_secret = optional(object({
+      name = string
+      key  = optional(string, "ca.crt")
+    }))
   })
   default  = {}
   nullable = false

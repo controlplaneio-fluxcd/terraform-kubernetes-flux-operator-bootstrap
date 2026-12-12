@@ -707,6 +707,42 @@ The Secret is only used for chart pulls by the bootstrap Job. Charts that pull
 container images still need their own `imagePullSecrets` in their target
 namespaces.
 
+### Private chart registry CA
+
+When the registry serves a certificate signed by a private CA, create a Secret
+with the CA bundle in the bootstrap namespace and point the module at it:
+
+```bash
+kubectl -n flux-operator-bootstrap create secret generic registry-ca \
+  --from-file=ca.crt=registry-ca.crt
+```
+
+```hcl
+module "flux_operator_bootstrap" {
+  source = "controlplaneio-fluxcd/flux-operator-bootstrap/kubernetes"
+
+  bootstrap_namespace        = "flux-operator-bootstrap"
+  create_bootstrap_namespace = false
+
+  job = {
+    registry_credentials_secret = {
+      name = "cpar-pull"
+    }
+    registry_ca_secret = {
+      name = "registry-ca"
+    }
+  }
+
+  # ...
+}
+```
+
+The module mounts the bundle at `/bootstrap-registry-ca/ca.crt` and sets
+`SSL_CERT_DIR` to that directory, so Helm trusts the private CA in addition to
+the public roots in the image. The bundle is PEM and may hold more than one
+certificate. `registry_ca_secret` works with or without
+`registry_credentials_secret`.
+
 ## Inputs
 
 - `revision` (`Required`): revision number for manually triggering a bootstrap re-run; the bootstrap job also runs automatically when any input content changes (secrets, runtime info, gitops resources); bump revision to force a re-run without changing content; when all inputs are unchanged, `terraform plan` shows zero diff
@@ -750,6 +786,7 @@ namespaces.
   - `job.host_network` (`Default: false`): run the bootstrap job with host networking; required when the job must install a CNI plugin (e.g. Cilium) since pod networking is unavailable until the CNI is running
   - `job.env` (`Default: {}`): additional environment variables to pass to the bootstrap job container, for example to configure proxy settings.
   - `job.registry_credentials_secret` (`Default: null`): mount an existing `kubernetes.io/dockerconfigjson` Secret into the bootstrap job and set `HELM_REGISTRY_CONFIG` to it, so prerequisite and operator charts can be pulled from authenticated OCI registries. `name` is required; `key` defaults to `.dockerconfigjson`. The Secret must be in `bootstrap_namespace`.
+  - `job.registry_ca_secret` (`Default: null`): mount a PEM CA bundle from an existing Secret into the bootstrap job and set `SSL_CERT_DIR` to it, so prerequisite and operator charts can be pulled from OCI registries whose certificates are signed by a private CA. The public roots in the image stay trusted. `name` is required; `key` defaults to `ca.crt`. The Secret must be in `bootstrap_namespace`.
 - `timeout` (`Default: "10m"`): timeout for `FluxInstance` readiness waiting and the bootstrap job
 - `disable_openapi_validation` (`Default: false`): when true, Helm skips validating the bootstrap chart's rendered manifests against the cluster's OpenAPI schema. Validation downloads the whole schema with client-go's fixed 32s discovery timeout, which `timeout` doesn't extend, so on slow or high-latency links to the API server (e.g. through a VPN or a subnet router) the install can fail with `failed to download openapi ... context deadline exceeded`. The chart contains only the module's own bootstrap resources
 - `debug_on_failure` (`Default: false`): when true, creates a `terraform_data` resource that polls the bootstrap `Job` and relays its logs to Terraform output when the `Job` fails or never reaches a terminal state. The `terraform_data` resource runs in parallel with `helm_release` and only triggers when `helm_release` will install or upgrade (i.e. on inputs change or `revision` bump). Requirements on the Terraform execution environment:

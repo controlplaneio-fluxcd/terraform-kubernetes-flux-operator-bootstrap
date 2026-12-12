@@ -77,6 +77,10 @@ spec:
         - name: HELM_REGISTRY_CONFIG
           value: /bootstrap-registry/config.json
 {{- end }}
+{{- with .Values.job.registryCASecret }}
+        - name: SSL_CERT_DIR
+          value: /bootstrap-registry-ca
+{{- end }}
 {{- if .Values.managedResources.hasSecrets }}
         - name: SECRETS_FILE
           value: /bootstrap-secrets/secrets.yaml
@@ -111,6 +115,11 @@ spec:
           mountPath: /bootstrap-registry
           readOnly: true
 {{- end }}
+{{- with .Values.job.registryCASecret }}
+        - name: bootstrap-registry-ca
+          mountPath: /bootstrap-registry-ca
+          readOnly: true
+{{- end }}
       volumes:
       - name: bootstrap-manifest
         configMap:
@@ -127,4 +136,12 @@ spec:
           items:
             - key: {{ .key }}
               path: config.json
+{{- end }}
+{{- with .Values.job.registryCASecret }}
+      - name: bootstrap-registry-ca
+        secret:
+          secretName: {{ .name }}
+          items:
+            - key: {{ .key }}
+              path: ca.crt
 {{- end }}
