@@ -10,7 +10,7 @@ image="${image_repository}:${image_tag}"
 inventory_config_map_name="inventory"
 
 # Versions of third-party charts used across e2e tests.
-e2e_podinfo_version="6.17.0"
+e2e_podinfo_version="7.0.0"
 e2e_cilium_version="1.20.5"
 e2e_spire_crds_version="0.6.1"
 e2e_spire_version="0.31.1"
