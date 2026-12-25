@@ -21,6 +21,7 @@ job:
     capabilities:
       drop:
         - ALL
+  registryCredentialsSecret: null
 
 commonMetadata:
   labels: {}

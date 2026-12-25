@@ -715,7 +715,8 @@ helm_release_status() {
 # install_or_upgrade_chart installs or upgrades a Helm chart from an OCI
 # repository. Uses --install so it works for both fresh installs and upgrades.
 # $1: release name, $2: OCI repository, $3: namespace, $4: version (optional),
-# $5: values file path (optional), $6: create namespace ("true"/"false", default "true").
+# $5: values file path (optional), $6: create namespace ("true"/"false", default "true"),
+# $7: plain HTTP ("true"/"false", default "false").
 # Reads: bootstrap_timeout (for --wait/--timeout).
 install_or_upgrade_chart() {
   chart_release_name="$1"
@@ -724,6 +725,7 @@ install_or_upgrade_chart() {
   chart_version="${4:-}"
   chart_values_file="${5:-}"
   chart_create_ns="${6:-true}"
+  chart_plain_http="${7:-false}"
   # Pin to a specific chart version if provided.
   version_args=""
   if [ -n "${chart_version}" ]; then
@@ -739,13 +741,18 @@ install_or_upgrade_chart() {
   if [ "${chart_create_ns}" = "true" ]; then
     create_ns_args="--create-namespace"
   fi
+  plain_http_args=""
+  if [ "${chart_plain_http}" = "true" ]; then
+    plain_http_args="--plain-http"
+  fi
   helm upgrade --install "${chart_release_name}" "oci://${chart_repository}" \
     --namespace="${chart_namespace}" \
     ${create_ns_args} \
     --wait=watcher \
     --timeout="${bootstrap_timeout}" \
     ${version_args} \
-    ${values_args}
+    ${values_args} \
+    ${plain_http_args}
 }
 
 # install_or_upgrade_flux_operator installs or upgrades the flux-operator Helm
@@ -1070,6 +1077,7 @@ if [ -n "${prerequisite_charts_file}" ] && [ -f "${prerequisite_charts_file}" ];
     chart_version="$(yq -r ".[$i].version // \"\"" "${prerequisite_charts_file}")"
     chart_namespace="$(yq -r ".[$i].namespace" "${prerequisite_charts_file}")"
     chart_create_namespace="$(yq -r ".[$i].createNamespace // true" "${prerequisite_charts_file}")"
+    chart_plain_http="$(yq -r ".[$i].plainHttp // false" "${prerequisite_charts_file}")"
 
     # When the module owns the chart's namespace (create_namespace=true), create
     # it up front carrying the common metadata so the labels/annotations are
@@ -1109,17 +1117,17 @@ if [ -n "${prerequisite_charts_file}" ] && [ -f "${prerequisite_charts_file}" ];
         case "${chart_status}" in
           "deployed")
             log "Upgrade chart ${chart_name} (not yet adopted by Flux)"
-            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}"
+            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}" "${chart_plain_http}"
             ;;
           "failed")
             log "Delete failed chart ${chart_name}"
             helm delete "${chart_name}" -n "${chart_namespace}" --no-hooks >/dev/null
             log "Install chart ${chart_name}"
-            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}"
+            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}" "${chart_plain_http}"
             ;;
           *)
             log "Install chart ${chart_name}"
-            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}"
+            install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}" "${chart_plain_http}"
             ;;
         esac
       fi
@@ -1129,7 +1137,7 @@ if [ -n "${prerequisite_charts_file}" ] && [ -f "${prerequisite_charts_file}" ];
       chart_status="$(helm_release_status "${chart_name}" "${chart_namespace}")"
       if [ -z "${chart_status}" ]; then
         log "Install chart ${chart_name}"
-        install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}"
+        install_or_upgrade_chart "${chart_name}" "${chart_repo}" "${chart_namespace}" "${chart_version}" "${values_file}" "${chart_create_namespace}" "${chart_plain_http}"
       else
         log "- skip chart ${chart_name} (already exists)"
       fi
